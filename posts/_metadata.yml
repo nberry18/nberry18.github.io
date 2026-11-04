@@ -1,0 +1,13 @@
+# re render posts only when source changes
+freeze: auto
+
+# banner style title blocks
+title-block-banner: true
+
+# author info to apply to all posts
+author:
+    - name: Nina Berry
+      url: https://nberry18.github.io
+      affliation: Master of Environmental Data Science Program @ The Bren School
+      affliation-url: https://ucsb-meds.github.io/
+      

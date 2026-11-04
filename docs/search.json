@@ -12,5 +12,40 @@
     "title": "Nina Berry",
     "section": "",
     "text": "This is where my bio will go!"
+  },
+  {
+    "objectID": "posts.html",
+    "href": "posts.html",
+    "title": "Blog",
+    "section": "",
+    "text": "My first blog post! :)\n\n\n\nQuarto\n\nR\n\nMEDS\n\nGeospatial\n\n\n\nA short description that appears on the listing page\n\n\n\nNina Berry\n\n\nNov 4, 2026\n\n\n\n\n\n\nNo matching items"
+  },
+  {
+    "objectID": "posts/2026-11-04-test-blog/index.html",
+    "href": "posts/2026-11-04-test-blog/index.html",
+    "title": "My first blog post! :)",
+    "section": "",
+    "text": "Here is where your blog post content begins…"
+  },
+  {
+    "objectID": "posts/2026-11-04-test-blog/index.html#method-1-to-add-footnote",
+    "href": "posts/2026-11-04-test-blog/index.html#method-1-to-add-footnote",
+    "title": "My first blog post! :)",
+    "section": "Method 1 to add footnote",
+    "text": "Method 1 to add footnote\nI am going to insert a footnote here1."
+  },
+  {
+    "objectID": "posts/2026-11-04-test-blog/index.html#footnotes",
+    "href": "posts/2026-11-04-test-blog/index.html#footnotes",
+    "title": "My first blog post! :)",
+    "section": "Footnotes",
+    "text": "Footnotes\n\n\nHere is the associated footnote text.↩︎\nHere is my inline footnote.↩︎"
+  },
+  {
+    "objectID": "posts/2026-11-04-test-blog/index.html#method-2-to-add-footnote",
+    "href": "posts/2026-11-04-test-blog/index.html#method-2-to-add-footnote",
+    "title": "My first blog post! :)",
+    "section": "Method 2 to add footnote",
+    "text": "Method 2 to add footnote\nI am going to insert an inline footnote here2\n\n1+1\n\n[1] 2\n\n\nThis was explored in previous work (Csik 2021)."
   }
 ]
