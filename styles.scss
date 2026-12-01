@@ -1,21 +1,23 @@
 /*-- scss:defaults --*/
 
 // Colors
-$light-pink: #FFDBDD;
-$berry-red: #731C4A;
-$burgundy: #511536;
-$white: #FFFAFC;
-$purple: #4D233D;
-$brown: #493e38;
+$light-pink: #F8E8EE;
+$berry-red: #8B1E5A;
+$burgundy: #5A183A;
+$white: #FFFFFF;
+$plum: #6D2E5B;
+$charcoal: #2E2A2C;
 
 // Base document colors
 $navbar-bg: $white; // navbar
-$navbar-fg: $light-pink; // navbar foreground elements
+$navbar-fg: $plum; // navbar foreground elements
 $navbar-hl: $berry-red; // highlight color when hovering over navbar links
-$body-bg: $burgundy; // page background 
-$body-color: $brown; // page text 
+
+$body-bg: #FCF8FA; // page background 
+$body-color: $charcoal; // page text 
+
 $footer-bg: $white; // footer 
-$link-color: $purple; // hyperlinks 
+$link-color: $berry-red; // hyperlinks 
 
 // Import Google fonts
 @import url('https://fonts.googleapis.com/css2?family=Montserrat:ital,wght@0,100..900;1,100..900&display=swap');

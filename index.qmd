@@ -5,12 +5,12 @@ toc: false
 about:
     template: jolla
     image-width: 17mm
-links: 
-    - text: LinkedIn
-      href: https://www.linkedin.com/in/ninaberry1822/
-    - text: Email
-      href: ninadkberry@gmail.com
+    links: 
+      - text: LinkedIn
+        href: https://www.linkedin.com/in/ninaberry1822/
+      - text: Email
+        href: ninadkberry@gmail.com
 
 ---
 
-This is where my bio will go!
+This is where my bio will go! test
