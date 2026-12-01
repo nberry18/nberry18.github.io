@@ -1,2 +1,5 @@
 /.quarto/
 **/*.quarto_ipynb
+
+# 12/2/26 blog post data folder
+posts/2026-12-02-power-outage-analysis/data/
