@@ -1,0 +1,216 @@
+---
+title: "Geospatial Analysis of Power Outages During Houston's 2021 Winter Storm"
+description: "Using satellite night lights data to identify the impact of the historic February 2021 winter storms on Houston communities that lost power"
+date: 12-02-2026
+categories: [Quarto, R, MEDS, Geospatial]
+bibliography: references.bib
+citation: 
+    url: https://nberry18.github.io/posts/2026-12-02-power-outage-analysis/
+draft: false # equal true will keep it as a draft
+---
+
+# Introduction
+
+In February 2021, Texas experienced a major power crisis caused by a series of historic winter storms that left millions of residents without electricity. Severe and widespread power outages can have serious health and safety consequences, particularly for vulnerable communities. During winter months, the loss of electricity increases exposure to extreme cold and disrupts access to essential services. In Houston alone, more than one million residents lost power and were left without a reliable way to heat their homes during one of the coldest winter storms on record. As indoor temperatures dropped, some residents sought shelter with friends and family despite the ongoing COVID-19 pandemic or turned to warming centers for refuge. Others resorted to dangerous measures to stay warm, including using ovens to heat their homes or burning fences and furniture, resulting in carbon monoxide poisoning and house fires.
+
+## Research Question
+
+How many homes in Houston, Texas were affected by power outages during the February 2021 winter storm, and where were these outages located?
+
+# Background of Power Grid Failure
+
+During the 2021 Texas winter storm power grid crisis, all sources of electricity generation struggled in the frigid temperatures. The inability of power plants to operate in extreme cold was a primary cause of the widespread outages. However, the roots of the disaster lie in Texas's unique power grid and approach to energy regulation. Since the 1990s, the state has operated under a deregulated, market-based system of private generators, transmission operators, and energy retailers (Krauss, 2021). While this approach aimed to lower costs and encourage innovation, it provided few financial incentives for infrastructure maintenance, required no weatherization standards, and lacked effective regulatory oversight (Krauss, 2021). As a result, the grid was left vulnerable when the severe winter storm struck in 2021.
+
+# Data and Methods
+
+## Prepare Data 
+
+Loading proper packages to analyze raster, vector, and remote sensed data.
+
+```{r}
+#| output: False
+# Load in packages
+library(tidyverse) # data cleaning and visualization
+library(sf) # spatial data
+library(terra) # raster
+library(tmap) # map making 
+library(stars) # spatiotemporal array
+library(here) # simplifies file referencing
+```
+
+## Data Sources
+
+**VIIRS Night Lights Data**
+This project uses remotely sensed nighttime light data from the Visible Infrared Imaging Radiometer Suite to visualize power outages in the Houston area during the February 2021 Texas winter storm. Due to extensive cloud cover on many dates, images from February 7 and February 16, 2021, were selected because they provide clear and contrasting views of nighttime light conditions before and after the peak outage period. The data is measured in nanowatts per square centimeter per steradian (nW cm⁻²sr⁻¹).
+
+```{r}
+#| output: False
+# Load light data (terra)
+feb_7_h5 <- read_stars(here("posts/2026-12-02-power-outage-analysis/data/VNP46A1/VNP46A1.A2021038.h08v05.001.2021039064328.tif"))
+feb_7_h6 <- read_stars(here("posts/2026-12-02-power-outage-analysis/data/VNP46A1/VNP46A1.A2021038.h08v06.001.2021039064329.tif"))
+feb_16_h5 <- read_stars(here("posts/2026-12-02-power-outage-analysis/data/VNP46A1/VNP46A1.A2021047.h08v05.001.2021048091106.tif"))
+feb_16_h6 <- read_stars(here("posts/2026-12-02-power-outage-analysis/data/VNP46A1/VNP46A1.A2021047.h08v06.001.2021048091105.tif"))
+```
+
+**OpenStreetMap Road Network**
+Highway and major road data used to filter out areas where reduced light may be due to decreased traffic rather than power outages.
+
+```{r}
+#| output: False
+# Subset using a SQL query for just highways
+roads_query <- "SELECT * FROM gis_osm_roads_free_1 WHERE fclass='motorway'"
+
+# Load highways data (vector)
+highways <- st_read(here::here("posts/2026-12-02-power-outage-analysis/data/gis_osm_roads_free_1.gpkg"), query=roads_query)
+```
+
+**OpenStreetMap Building Footprints**
+Building polygons for the Houston metropolitan area, including houses, apartments, and other residential structures. 
+
+```{r}
+#| output: False
+# Subset using a SQL query for homes
+houses_query <- "SELECT * 
+FROM gis_osm_buildings_a_free_1
+WHERE (type IS NULL AND name IS NULL)
+OR type in ('residential', 'apartments', 'house', 'static_caravan', 'detached')"
+
+# Load houses data (vector)
+houses <- st_read(here::here("posts/2026-12-02-power-outage-analysis/data/gis_osm_buildings_a_free_1.gpkg"), query=houses_query)
+```
+
+Throughout the analysis, I ensured that all datasets shared the same coordinate reference system (EPSG:3083) and spatial extent. When datasets did not align, they were reprojected and transformed as needed to ensure consistency across all steps of the analysis.
+
+## Merge Houston Night Lights Data
+Houston spans the boundary between tiles `h08v05` and `h08v06` in NASA's equal-area tiling system, two remotely sensed data tiles were downloaded and mosaicked for each date to provide complete coverage of the study area. `st_mosaic` function in the R stars package is used to build a mosaic of multiple spatially disjoint raster objects into a single combined dataset.
+
+```{r}
+#| output: False
+# Combine using stars package attribute
+houston_pre_storm <- st_mosaic(feb_7_h5, feb_7_h6)
+houston_post_storm <- st_mosaic(feb_16_h5, feb_16_h6)
+```
+
+## Before and After Storm Power Outage
+To visualize the impact of the February 2021 winter storm on power outages, the difference between the two nighttime light datasets was calculated. A blackout mask was then created to identify areas that experienced a significant decrease in nighttime radiance. Cells with a decline of less than 200 nW/cm²/sr were assigned a value of NA and excluded from the analysis, while cells exceeding this threshold were classified as potential blackout locations. The resulting mask was spatially clipped to the Houston study area using the defined geographic coordinates, producing a map of locations that likely experienced power outages during the storm.
+
+```{r}
+#| output: False
+# Calculate light intensity difference pre and post storm
+houston_diff <- rast(houston_pre_storm) - rast(houston_post_storm)
+
+# Assign NA to all locations that experienced a drop of less than 
+# 200 nW cm-2sr-1 change
+blackout_mask <- classify(houston_diff, matrix(
+    c(-Inf, 200, NA, # No blackout
+      200, Inf, 1   # Blackout
+    ),
+    ncol = 3,
+    byrow = TRUE))
+
+# Vectorize the blackout mask 
+blackout_vector <- st_as_stars(blackout_mask) |> 
+  st_as_sf() |> # convert from a raster to a vector
+  st_make_valid() # fix any invalid geometries 
+
+# Define Houston bounding box
+houston_bbox <- st_bbox(c(xmin = -96.5, ymin = 29,
+                          xmax = -94.5, ymax = 30.5),
+                          crs = st_crs(feb_7_h5))
+
+# Crop to Houston bounding box and reproject to EPSG:3083
+blackout_houston <- st_crop(blackout_vector, houston_bbox) |> 
+  st_transform(crs = 'EPSG:3083')
+```
+
+## Exclude Highways from Blackout Mask
+Areas within 200 meters of highways were excluded from the blackout analysis, as changes in nighttime light intensity near highways may be unrelated to storm-related power outages.
+
+```{r}
+#| output: False
+# Reproject highways and create 200m buffer
+highways <- st_transform(highways, crs = 'EPSG:3083')
+highway_buffer <- highways |> # Highways experienced changes in their night 
+  # light intensities unrelated to the storm
+  st_union() |> # st_union() to combine geometries within each group
+  st_buffer(dist = 200)
+
+# Take away highway buffers from blackout areas
+blackout_final <- st_difference(blackout_houston, highway_buffer)
+```
+
+# Results
+
+## Visualize Pre-and-Post Storm Night Light Intensities
+```{r}
+# Crop pre-and-post storm to Houston bounding box
+pre_crop <- st_crop(houston_pre_storm, houston_bbox) 
+post_crop <- st_crop(houston_post_storm, houston_bbox) 
+
+# Combine light intensity before and after storms in same variable
+light_merge <- c(pre_crop, post_crop)
+names(light_merge) <- c("2-07-2021", "2-16-2021")
+
+# Maps comparing night light intensities
+tm_shape(light_merge) + 
+  tm_raster(
+    col.scale = tm_scale_continuous_log1p(values = "magma"), # continuous scale function
+    col.legend = tm_legend(
+      title = "Night light radiance (nW/cm²/sr)",
+      orientation = "landscape",
+      position = tm_pos_out("center", "bottom")
+    ) , 
+    col.free = FALSE 
+  ) + 
+  tm_facets_wrap(nrow = 1) + # maps side by side
+  tm_title("Houston, TX Light Intensity Pre-and-Post February 2021 Storms") +
+  tm_compass(position = c("left", "bottom"), size = 0.5,
+            color.dark = "white", text.color = "white") + # make compass white
+  tm_scalebar(position = tm_pos_out("center", "bottom"))
+```
+
+These two maps visualize the overall difference in the city night light radiance (nW/cm²/sr) for pre-and-post storms. This shows that overall radiance descreased after the storm since the second map is more sparse.
+
+## Number of Houses Affected by Power Outages
+```{r}
+#| output: False
+# Filter the houses that relate to blackout area
+blackout_houses <- st_transform(houses, crs = "EPSG:3083") |> 
+  st_filter(blackout_final) # identify homes that overlap with 
+  # areas that experienced blackouts
+
+# Houses affected by blackout
+n_blackout_houses <- nrow(blackout_houses) # 157409 houses
+```
+
+The housing dataset was filtered to include only homes located within the blackout mask and outside the 200-meter highway buffer. Based on this analysis, an estimated 157,409 homes experienced power outages during the February 2021 winter storm.
+
+## Visual of Homes With Power Outages
+```{r}
+# Homes with power outages
+tm_basemap("OpenStreetMap.HOT") + 
+  tm_shape(blackout_houses) + # Homes where power was lost
+  tm_polygons(size = 0.05, fill_alpha = 0.5) +
+  tm_add_legend(labels = 'Blackout Areas', position = c("bottom", "right")) +
+  tm_scalebar(position = c("bottom", "left")) + # Add scalebar and compass
+  tm_compass(position = c("top", "right")) +
+  tm_title("Houston Homes That Experienced Power Outages")
+```
+
+The map highlights areas of Houston that experienced power outages during the storm in 2021. Highway buffers of 200 meters were removed because outages near major roadways were not representative of residential power outages. The blackout raster was then filtered to identify areas where homes experienced a loss of power. While this analysis identifies the spatial distribution of power outages, it does not examine the environmental justice implications of these disruptions. 
+maps.
+
+# Limitations
+
+- Environmental Justice: This analysis does not explore the racial, ethnic, or socioeconomic characteristics of neighborhoods impacted by the blackouts. Examining these patterns would be important because power outages can have significant health and safety consequences. Previous research has shown that low-income and minority communities often face greater vulnerability to infrastructure disruptions and may experience disproportionate impacts during extreme weather events.
+
+- Data and Method: The data only included two nighttime light observations from two specific days which it cannot capture a greater spread and impact of the outage, missing more houses affected by the power outages. Results may also be affected by the blackout threshold, highway buffer distance, and variations in OpenStreetMap building coverage, which could lead to some outages being missed or misclassified.
+
+# Conclusion 
+
+City-wide power grid failures during extreme cold temperatures and winter storms have ripple effects across communities. While all residents are impacted, some experience consequences that can be life-threatening, particularly those who already have limited resources and few alternatives when essential services fail. During the February 2021 winter storm, more than 157,000 homes within Houston city limits lost power. This analysis highlights the widespread impact of the outage and the importance of understanding which communities are most vulnerable during extreme weather events. Future analyses should incorporate an environmental justice perspective to examine whether outages disproportionately affected low-income communities, communities of color, older adults, or other vulnerable populations. As climate change increases the frequency and severity of extreme weather, identifying and addressing these disparities will be critical for improving resilience, advancing equity, and protecting public health.
+
+# References
+NASA LAADS DAAC. 2021. “VIIRS/NPP Daily Gridded Day Night Band 15 Arc-Second Linear Lat Lon Grid Night.” NASA Level-1; Atmosphere Archive & Distribution System Distributed Active Archive Center.
+
+OpenStreetMap Contributors. 2021. “OpenStreetMap Data Extracts.” Geofabrik GmbH.
