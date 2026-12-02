@@ -4,6 +4,9 @@ freeze: auto
 # banner style title blocks
 title-block-banner: true
 
+# Code-fold
+code-fold: true
+
 # author info to apply to all posts
 author:
     - name: Nina Berry
