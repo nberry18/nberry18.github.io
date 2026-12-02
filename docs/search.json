@@ -1,5 +1,89 @@
 [
   {
+    "objectID": "posts/2026-12-02-power-outage-analysis/index.html",
+    "href": "posts/2026-12-02-power-outage-analysis/index.html",
+    "title": "Geospatial Analysis of Power Outages During Houston’s 2021 Winter Storm",
+    "section": "",
+    "text": "In February 2021, Texas experienced a major power crisis caused by a series of historic winter storms that left millions of residents without electricity. Severe and widespread power outages can have serious health and safety consequences, particularly for vulnerable communities. During winter months, the loss of electricity increases exposure to extreme cold and disrupts access to essential services. In Houston alone, more than one million residents lost power and were left without a reliable way to heat their homes during one of the coldest winter storms on record. As indoor temperatures dropped, some residents sought shelter with friends and family despite the ongoing COVID-19 pandemic or turned to warming centers for refuge. Others resorted to dangerous measures to stay warm, including using ovens to heat their homes or burning fences and furniture, resulting in carbon monoxide poisoning and house fires.\n\n\nHow many homes in Houston, Texas were affected by power outages during the February 2021 winter storm, and where were these outages located?"
+  },
+  {
+    "objectID": "posts/2026-12-02-power-outage-analysis/index.html#research-question",
+    "href": "posts/2026-12-02-power-outage-analysis/index.html#research-question",
+    "title": "Geospatial Analysis of Power Outages During Houston’s 2021 Winter Storm",
+    "section": "",
+    "text": "How many homes in Houston, Texas were affected by power outages during the February 2021 winter storm, and where were these outages located?"
+  },
+  {
+    "objectID": "posts/2026-12-02-power-outage-analysis/index.html#prepare-data",
+    "href": "posts/2026-12-02-power-outage-analysis/index.html#prepare-data",
+    "title": "Geospatial Analysis of Power Outages During Houston’s 2021 Winter Storm",
+    "section": "Prepare Data",
+    "text": "Prepare Data\nLoading proper packages to analyze raster, vector, and remote sensed data.\n\n\nCode\n# Load in packages\nlibrary(tidyverse) # data cleaning and visualization\nlibrary(sf) # spatial data\nlibrary(terra) # raster\nlibrary(tmap) # map making \nlibrary(stars) # spatiotemporal array\nlibrary(here) # simplifies file referencing"
+  },
+  {
+    "objectID": "posts/2026-12-02-power-outage-analysis/index.html#data-sources",
+    "href": "posts/2026-12-02-power-outage-analysis/index.html#data-sources",
+    "title": "Geospatial Analysis of Power Outages During Houston’s 2021 Winter Storm",
+    "section": "Data Sources",
+    "text": "Data Sources\nVIIRS Night Lights Data This project uses remotely sensed nighttime light data from the Visible Infrared Imaging Radiometer Suite to visualize power outages in the Houston area during the February 2021 Texas winter storm. Due to extensive cloud cover on many dates, images from February 7 and February 16, 2021, were selected because they provide clear and contrasting views of nighttime light conditions before and after the peak outage period. The data is measured in nanowatts per square centimeter per steradian (nW cm⁻²sr⁻¹).\n\n\nCode\n# Load light data (terra)\nfeb_7_h5 &lt;- read_stars(here(\"posts/2026-12-02-power-outage-analysis/data/VNP46A1/VNP46A1.A2021038.h08v05.001.2021039064328.tif\"))\nfeb_7_h6 &lt;- read_stars(here(\"posts/2026-12-02-power-outage-analysis/data/VNP46A1/VNP46A1.A2021038.h08v06.001.2021039064329.tif\"))\nfeb_16_h5 &lt;- read_stars(here(\"posts/2026-12-02-power-outage-analysis/data/VNP46A1/VNP46A1.A2021047.h08v05.001.2021048091106.tif\"))\nfeb_16_h6 &lt;- read_stars(here(\"posts/2026-12-02-power-outage-analysis/data/VNP46A1/VNP46A1.A2021047.h08v06.001.2021048091105.tif\"))\n\n\nOpenStreetMap Road Network Highway and major road data used to filter out areas where reduced light may be due to decreased traffic rather than power outages.\n\n\nCode\n# Subset using a SQL query for just highways\nroads_query &lt;- \"SELECT * FROM gis_osm_roads_free_1 WHERE fclass='motorway'\"\n\n# Load highways data (vector)\nhighways &lt;- st_read(here::here(\"posts/2026-12-02-power-outage-analysis/data/gis_osm_roads_free_1.gpkg\"), query=roads_query)\n\n\nOpenStreetMap Building Footprints Building polygons for the Houston metropolitan area, including houses, apartments, and other residential structures.\n\n\nCode\n# Subset using a SQL query for homes\nhouses_query &lt;- \"SELECT * \nFROM gis_osm_buildings_a_free_1\nWHERE (type IS NULL AND name IS NULL)\nOR type in ('residential', 'apartments', 'house', 'static_caravan', 'detached')\"\n\n# Load houses data (vector)\nhouses &lt;- st_read(here::here(\"posts/2026-12-02-power-outage-analysis/data/gis_osm_buildings_a_free_1.gpkg\"), query=houses_query)\n\n\nThroughout the analysis, I ensured that all datasets shared the same coordinate reference system (EPSG:3083) and spatial extent. When datasets did not align, they were reprojected and transformed as needed to ensure consistency across all steps of the analysis."
+  },
+  {
+    "objectID": "posts/2026-12-02-power-outage-analysis/index.html#merge-houston-night-lights-data",
+    "href": "posts/2026-12-02-power-outage-analysis/index.html#merge-houston-night-lights-data",
+    "title": "Geospatial Analysis of Power Outages During Houston’s 2021 Winter Storm",
+    "section": "Merge Houston Night Lights Data",
+    "text": "Merge Houston Night Lights Data\nHouston spans the boundary between tiles h08v05 and h08v06 in NASA’s equal-area tiling system, two remotely sensed data tiles were downloaded and mosaicked for each date to provide complete coverage of the study area. st_mosaic function in the R stars package is used to build a mosaic of multiple spatially disjoint raster objects into a single combined dataset.\n\n\nCode\n# Combine using stars package attribute\nhouston_pre_storm &lt;- st_mosaic(feb_7_h5, feb_7_h6)\nhouston_post_storm &lt;- st_mosaic(feb_16_h5, feb_16_h6)"
+  },
+  {
+    "objectID": "posts/2026-12-02-power-outage-analysis/index.html#before-and-after-storm-power-outage",
+    "href": "posts/2026-12-02-power-outage-analysis/index.html#before-and-after-storm-power-outage",
+    "title": "Geospatial Analysis of Power Outages During Houston’s 2021 Winter Storm",
+    "section": "Before and After Storm Power Outage",
+    "text": "Before and After Storm Power Outage\nTo visualize the impact of the February 2021 winter storm on power outages, the difference between the two nighttime light datasets was calculated. A blackout mask was then created to identify areas that experienced a significant decrease in nighttime radiance. Cells with a decline of less than 200 nW/cm²/sr were assigned a value of NA and excluded from the analysis, while cells exceeding this threshold were classified as potential blackout locations. The resulting mask was spatially clipped to the Houston study area using the defined geographic coordinates, producing a map of locations that likely experienced power outages during the storm.\n\n\nCode\n# Calculate light intensity difference pre and post storm\nhouston_diff &lt;- rast(houston_pre_storm) - rast(houston_post_storm)\n\n# Assign NA to all locations that experienced a drop of less than \n# 200 nW cm-2sr-1 change\nblackout_mask &lt;- classify(houston_diff, matrix(\n    c(-Inf, 200, NA, # No blackout\n      200, Inf, 1   # Blackout\n    ),\n    ncol = 3,\n    byrow = TRUE))\n\n# Vectorize the blackout mask \nblackout_vector &lt;- st_as_stars(blackout_mask) |&gt; \n  st_as_sf() |&gt; # convert from a raster to a vector\n  st_make_valid() # fix any invalid geometries \n\n# Define Houston bounding box\nhouston_bbox &lt;- st_bbox(c(xmin = -96.5, ymin = 29,\n                          xmax = -94.5, ymax = 30.5),\n                          crs = st_crs(feb_7_h5))\n\n# Crop to Houston bounding box and reproject to EPSG:3083\nblackout_houston &lt;- st_crop(blackout_vector, houston_bbox) |&gt; \n  st_transform(crs = 'EPSG:3083')"
+  },
+  {
+    "objectID": "posts/2026-12-02-power-outage-analysis/index.html#exclude-highways-from-blackout-mask",
+    "href": "posts/2026-12-02-power-outage-analysis/index.html#exclude-highways-from-blackout-mask",
+    "title": "Geospatial Analysis of Power Outages During Houston’s 2021 Winter Storm",
+    "section": "Exclude Highways from Blackout Mask",
+    "text": "Exclude Highways from Blackout Mask\nAreas within 200 meters of highways were excluded from the blackout analysis, as changes in nighttime light intensity near highways may be unrelated to storm-related power outages.\n\n\nCode\n# Reproject highways and create 200m buffer\nhighways &lt;- st_transform(highways, crs = 'EPSG:3083')\nhighway_buffer &lt;- highways |&gt; # Highways experienced changes in their night \n  # light intensities unrelated to the storm\n  st_union() |&gt; # st_union() to combine geometries within each group\n  st_buffer(dist = 200)\n\n# Take away highway buffers from blackout areas\nblackout_final &lt;- st_difference(blackout_houston, highway_buffer)"
+  },
+  {
+    "objectID": "posts/2026-12-02-power-outage-analysis/index.html#visualize-pre-and-post-storm-night-light-intensities",
+    "href": "posts/2026-12-02-power-outage-analysis/index.html#visualize-pre-and-post-storm-night-light-intensities",
+    "title": "Geospatial Analysis of Power Outages During Houston’s 2021 Winter Storm",
+    "section": "Visualize Pre-and-Post Storm Night Light Intensities",
+    "text": "Visualize Pre-and-Post Storm Night Light Intensities\n\n\nCode\n# Crop pre-and-post storm to Houston bounding box\npre_crop &lt;- st_crop(houston_pre_storm, houston_bbox) \npost_crop &lt;- st_crop(houston_post_storm, houston_bbox) \n\n# Combine light intensity before and after storms in same variable\nlight_merge &lt;- c(pre_crop, post_crop)\nnames(light_merge) &lt;- c(\"2-07-2021\", \"2-16-2021\")\n\n# Maps comparing night light intensities\ntm_shape(light_merge) + \n  tm_raster(\n    col.scale = tm_scale_continuous_log1p(values = \"magma\"), # continuous scale function\n    col.legend = tm_legend(\n      title = \"Night light radiance (nW/cm²/sr)\",\n      orientation = \"landscape\",\n      position = tm_pos_out(\"center\", \"bottom\")\n    ) , \n    col.free = FALSE \n  ) + \n  tm_facets_wrap(nrow = 1) + # maps side by side\n  tm_title(\"Houston, TX Light Intensity Pre-and-Post February 2021 Storms\") +\n  tm_compass(position = c(\"left\", \"bottom\"), size = 0.5,\n            color.dark = \"white\", text.color = \"white\") + # make compass white\n  tm_scalebar(position = tm_pos_out(\"center\", \"bottom\"))\n\n\n[plot mode] legend/component: Some components or legends are too \"high\" and are\ntherefore rescaled.\nℹ Set the tmap option `component.autoscale = FALSE` to disable rescaling.\n\n\n\n\n\n\n\n\n\nThese two maps visualize the overall difference in the city night light radiance (nW/cm²/sr) for pre-and-post storms. This shows that overall radiance descreased after the storm since the second map is more sparse."
+  },
+  {
+    "objectID": "posts/2026-12-02-power-outage-analysis/index.html#number-of-houses-affected-by-power-outages",
+    "href": "posts/2026-12-02-power-outage-analysis/index.html#number-of-houses-affected-by-power-outages",
+    "title": "Geospatial Analysis of Power Outages During Houston’s 2021 Winter Storm",
+    "section": "Number of Houses Affected by Power Outages",
+    "text": "Number of Houses Affected by Power Outages\n\n\nCode\n# Filter the houses that relate to blackout area\nblackout_houses &lt;- st_transform(houses, crs = \"EPSG:3083\") |&gt; \n  st_filter(blackout_final) # identify homes that overlap with \n  # areas that experienced blackouts\n\n# Houses affected by blackout\nn_blackout_houses &lt;- nrow(blackout_houses) # 157409 houses\n\n\nThe housing dataset was filtered to include only homes located within the blackout mask and outside the 200-meter highway buffer. Based on this analysis, an estimated 157,409 homes experienced power outages during the February 2021 winter storm."
+  },
+  {
+    "objectID": "posts/2026-12-02-power-outage-analysis/index.html#visual-of-homes-with-power-outages",
+    "href": "posts/2026-12-02-power-outage-analysis/index.html#visual-of-homes-with-power-outages",
+    "title": "Geospatial Analysis of Power Outages During Houston’s 2021 Winter Storm",
+    "section": "Visual of Homes With Power Outages",
+    "text": "Visual of Homes With Power Outages\n\n\nCode\n# Homes with power outages\ntm_basemap(\"OpenStreetMap.HOT\") + \n  tm_shape(blackout_houses) + # Homes where power was lost\n  tm_polygons(size = 0.05, fill_alpha = 0.5) +\n  tm_add_legend(labels = 'Blackout Areas', position = c(\"bottom\", \"right\")) +\n  tm_scalebar(position = c(\"bottom\", \"left\")) + # Add scalebar and compass\n  tm_compass(position = c(\"top\", \"right\")) +\n  tm_title(\"Houston Homes That Experienced Power Outages\")\n\n\n[tm_polygons()] Argument `size` unknown.\n[plot mode] fit legend/component: Some legend items or map compoments do not\nfit well, and are therefore rescaled.\nℹ Set the tmap option `component.autoscale = FALSE` to disable rescaling.\n\n\n\n\n\n\n\n\n\nThe map highlights areas of Houston that experienced power outages during the storm in 2021. Highway buffers of 200 meters were removed because outages near major roadways were not representative of residential power outages. The blackout raster was then filtered to identify areas where homes experienced a loss of power. While this analysis identifies the spatial distribution of power outages, it does not examine the environmental justice implications of these disruptions. maps."
+  },
+  {
+    "objectID": "index.html",
+    "href": "index.html",
+    "title": "Nina Berry",
+    "section": "",
+    "text": "This is where my bio will go! test"
+  },
+  {
+    "objectID": "about.html",
+    "href": "about.html",
+    "title": "About",
+    "section": "",
+    "text": "About this site"
+  },
+  {
     "objectID": "posts/2026-11-04-test-blog/index.html",
     "href": "posts/2026-11-04-test-blog/index.html",
     "title": "My first blog post! :)",
@@ -18,7 +102,7 @@
     "href": "posts/2026-11-04-test-blog/index.html#method-2-to-add-footnote",
     "title": "My first blog post! :)",
     "section": "Method 2 to add footnote",
-    "text": "Method 2 to add footnote\nI am going to insert an inline footnote here2\n\n1+1\n\n[1] 2\n\n\nThis was explored in previous work (Csik 2021)."
+    "text": "Method 2 to add footnote\nI am going to insert an inline footnote here2\n\n\nCode\n1+1\n\n\n[1] 2\n\n\nThis was explored in previous work (Csik 2021)."
   },
   {
     "objectID": "posts/2026-11-04-test-blog/index.html#footnotes",
@@ -28,24 +112,10 @@
     "text": "Footnotes\n\n\nHere is the associated footnote text.↩︎\nHere is my inline footnote.↩︎"
   },
   {
-    "objectID": "about.html",
-    "href": "about.html",
-    "title": "About",
-    "section": "",
-    "text": "About this site"
-  },
-  {
-    "objectID": "index.html",
-    "href": "index.html",
-    "title": "Nina Berry",
-    "section": "",
-    "text": "This is where my bio will go! test"
-  },
-  {
     "objectID": "posts.html",
     "href": "posts.html",
     "title": "Blog",
     "section": "",
-    "text": "My first blog post! :)\n\n\n\nQuarto\n\nR\n\nMEDS\n\nGeospatial\n\n\n\nA short description that appears on the listing page\n\n\n\nNina Berry\n\n\nNov 4, 2026\n\n\n\n\n\n\nNo matching items"
+    "text": "Geospatial Analysis of Power Outages During Houston’s 2021 Winter Storm\n\n\n\nQuarto\n\nR\n\nMEDS\n\nGeospatial\n\n\n\nUsing satellite night lights data to identify the impact of the historic February 2021 winter storms on Houston communities that lost power\n\n\n\nNina Berry\n\n\nDec 2, 2026\n\n\n\n\n\n\n\n\n\n\n\nMy first blog post! :)\n\n\n\nQuarto\n\nR\n\nMEDS\n\nGeospatial\n\n\n\nA short description that appears on the listing page\n\n\n\nNina Berry\n\n\nNov 4, 2026\n\n\n\n\n\n\nNo matching items"
   }
 ]
