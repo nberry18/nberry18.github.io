@@ -7,6 +7,8 @@ bibliography: references.bib
 citation: 
     url: https://nberry18.github.io/posts/2026-12-02-power-outage-analysis/
 draft: false # equal true will keep it as a draft
+execute: 
+  warning: false
 ---
 
 # Introduction
@@ -173,7 +175,6 @@ These two maps visualize the overall difference in the city night light radiance
 
 ## Number of Houses Affected by Power Outages
 ```{r}
-#| output: False
 # Filter the houses that relate to blackout area
 blackout_houses <- st_transform(houses, crs = "EPSG:3083") |> 
   st_filter(blackout_final) # identify homes that overlap with 
@@ -181,6 +182,9 @@ blackout_houses <- st_transform(houses, crs = "EPSG:3083") |>
 
 # Houses affected by blackout
 n_blackout_houses <- nrow(blackout_houses) # 157409 houses
+
+# Output
+cat("The number of houses affected by the blackout in Houston:", n_blackout_houses)
 ```
 
 The housing dataset was filtered to include only homes located within the blackout mask and outside the 200-meter highway buffer. Based on this analysis, an estimated 157,409 homes experienced power outages during the February 2021 winter storm.
