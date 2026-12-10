@@ -148,7 +148,7 @@ blackout_final <- st_difference(blackout_houston, highway_buffer)
 
 # Results
 
-## Visualize Pre-and-Post Storm Night Light Intensities
+## Map of Pre-and-Post Storm Night Light Intensities
 ```{r}
 # Crop pre-and-post storm to Houston bounding box
 pre_crop <- st_crop(houston_pre_storm, houston_bbox) 
@@ -194,7 +194,7 @@ cat("The number of houses affected by the blackout in Houston:", n_blackout_hous
 
 The housing dataset was filtered to include only homes located within the blackout mask and outside the 200-meter highway buffer. Based on this analysis, an estimated 157,409 homes experienced power outages during the February 2021 winter storm.
 
-## Visual of Homes With Power Outages
+## Map of Homes With Power Outages in Houston, TX
 ```{r}
 # Homes with power outages
 blackout_col <- "firebrick" 
@@ -222,6 +222,8 @@ maps.
 City-wide power grid failures during extreme cold temperatures and winter storms have ripple effects across communities. While all residents are impacted, some experience consequences that can be life-threatening, particularly those who already have limited resources and few alternatives when essential services fail. During the February 2021 winter storm, more than 157,000 homes when filtered by the blackout threshold of 200 radiance(nW/cm²/sr) within Houston city limits lost power. This analysis highlights the widespread impact of the outage and the importance of understanding which communities are most vulnerable during extreme weather events. A future analysis should incorporate an environmental justice perspective to examine whether outages disproportionately affected low-income communities, communities of color, older adults, or other vulnerable populations. As climate change increases the frequency and severity of extreme weather, identifying and addressing these disparities will be critical for improving resilience, advancing equity, and protecting public health.
 
 # References
+ABC News. 2021. “Catastrophic Power Outages in Texas Aren't Just a Result of the Cold.” ABC News, February 17, 2021. https://abcnews.com/US/catastrophic-outages-texas-symptom-americas-aging-power-grids/story?id=75951380.
+
 EBSCO. 2023. “2021 Texas Power Crisis.” Research Starters: Power and Energy. EBSCO Information Services. https://www.ebsco.com/research-starters/power-and-energy/2021-texas-power-crisis/.
 
 NASA LAADS DAAC. 2021. “VIIRS/NPP Daily Gridded Day Night Band 15 Arc-Second Linear Lat Lon Grid Night.” NASA Level-1; Atmosphere Archive & Distribution System Distributed Active Archive Center.
