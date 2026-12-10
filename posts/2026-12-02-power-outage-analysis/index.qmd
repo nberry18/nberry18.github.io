@@ -13,7 +13,7 @@ execute:
 
 # Introduction
 
-In February 2021, Texas experienced a major power crisis caused by a series of historic winter storms that left millions of residents without electricity. Severe and widespread power outages can have serious health and safety consequences, particularly for vulnerable communities. During winter months, the loss of electricity increases exposure to extreme cold and disrupts access to essential services. In Houston alone, more than one million residents lost power and were left without a reliable way to heat their homes during one of the coldest winter storms on record. As indoor temperatures dropped, some residents sought shelter with friends and family despite the ongoing COVID-19 pandemic or turned to warming centers for refuge. Others resorted to dangerous measures to stay warm, including using ovens to heat their homes or burning fences and furniture, resulting in carbon monoxide poisoning and house fires.
+In February 2021, Texas experienced a major power crisis caused by a series of historic winter storms that left millions of residents without power. Widespread power outages can have serious health and safety consequences especially for vulnerable communities. During extreme winter conditions, the loss of electricity increases exposure to dangerously cold temperatures and disrupts access to essential services. In Houston alone, more than one million residents lost power and were left without a reliable way to heat their homes during one of the coldest winter storms on record. As indoor temperatures dropped, some residents sought refuge in warming centers despite the ongoing COVID-19 pandemic. Others resorted to dangerous methods to stay warm, including using ovens for heating or burning materials indoors, resulting in carbon monoxide poisoning and house fires.
 
 ## Research Question
 
@@ -21,7 +21,7 @@ How many homes in Houston, Texas were affected by power outages during the Febru
 
 # Background of Power Grid Failure
 
-During the 2021 Texas winter storm power grid crisis, all sources of electricity generation struggled in the frigid temperatures. The inability of power plants to operate in extreme cold was a primary cause of the widespread outages. However, the roots of the disaster lie in Texas's unique power grid and approach to energy regulation. Since the 1990s, the state has operated under a deregulated, market-based system of private generators, transmission operators, and energy retailers (Krauss, 2021). While this approach aimed to lower costs and encourage innovation, it provided few financial incentives for infrastructure maintenance, required no weatherization standards, and lacked effective regulatory oversight (Krauss, 2021). As a result, the grid was left vulnerable when the severe winter storm struck in 2021.
+The severe winter storm caused Texas to go into a power grid crisis as power plants failed to keep pace with high demand during record-breaking conditions. Energy providers imposed rolling blackouts across Houston and other parts of the state to prevent a complete grid failure. The roots of the disaster stem from Texas's deregulated electricity market. Although intended to lower costs, the system offered little incentive for infrastructure maintenance or weatherization, imposed no weatherization requirements, and lacked meaningful regulatory oversight, leaving the grid vulnerable when the freeze arrived. Because the market increased generation only when high prices made it profitable, little reserve capacity existed for emergencies. Wholesale electricity prices jumped from roughly $35 to the Electric Reliability Council of Texas (ERCOT) cap of $9,000 per megawatt-hour (EBSCO, 2023). Despite ERCOT's Level 3 emergency declaration and the implementation of rolling blackouts, millions of customers lost power and over a hundred people died. 
 
 # Data and Methods
 
@@ -84,7 +84,7 @@ houses <- st_read(here::here("posts/2026-12-02-power-outage-analysis/data/gis_os
 Throughout the analysis, I ensured that all datasets shared the same coordinate reference system (EPSG:3083) and spatial extent. When datasets did not align, they were reprojected and transformed as needed to ensure consistency across all steps of the analysis.
 
 ## Merge Houston Night Lights Data
-Houston spans the boundary between tiles `h08v05` and `h08v06` in NASA's equal-area tiling system, two remotely sensed data tiles were downloaded and mosaicked for each date to provide complete coverage of the study area. `st_mosaic` function in the R stars package is used to build a mosaic of multiple spatially disjoint raster objects into a single combined dataset.
+Houston spans the boundary between tiles `h08v05` and `h08v06` in NASA's equal-area tiling system, two remotely sensed data tiles were downloaded and mosaicked for each date to provide complete coverage of the study area. The `st_mosaic` function in the R stars package is used to build a mosaic of multiple spatially disjoint raster objects into a single combined dataset.
 
 ```{r}
 #| output: False
@@ -192,13 +192,15 @@ The housing dataset was filtered to include only homes located within the blacko
 ## Visual of Homes With Power Outages
 ```{r}
 # Homes with power outages
+blackout_col <- "firebrick" 
+
 tm_basemap("OpenStreetMap.HOT") + 
   tm_shape(blackout_houses) + # Homes where power was lost
-  tm_polygons(size = 0.05, fill_alpha = 0.5) +
-  tm_add_legend(labels = 'Blackout Areas', position = c("bottom", "right")) +
+  tm_polygons(size = 0.05, fill_alpha = 0.5, col = blackout_col) +
+  tm_add_legend(labels = 'Blackout Areas', position = c("bottom", "right"), fill = blackout_col) +
   tm_scalebar(position = c("bottom", "left")) + # Add scalebar and compass
   tm_compass(position = c("top", "right")) +
-  tm_title("Houston Homes That Experienced Power Outages")
+  tm_title("Houston Homes That Experienced Power Outages in February 2021")
 ```
 
 The map highlights areas of Houston that experienced power outages during the storm in 2021. Highway buffers of 200 meters were removed because outages near major roadways were not representative of residential power outages. The blackout raster was then filtered to identify areas where homes experienced a loss of power. While this analysis identifies the spatial distribution of power outages, it does not examine the environmental justice implications of these disruptions. 
@@ -215,6 +217,8 @@ maps.
 City-wide power grid failures during extreme cold temperatures and winter storms have ripple effects across communities. While all residents are impacted, some experience consequences that can be life-threatening, particularly those who already have limited resources and few alternatives when essential services fail. During the February 2021 winter storm, more than 157,000 homes within Houston city limits lost power. This analysis highlights the widespread impact of the outage and the importance of understanding which communities are most vulnerable during extreme weather events. Future analyses should incorporate an environmental justice perspective to examine whether outages disproportionately affected low-income communities, communities of color, older adults, or other vulnerable populations. As climate change increases the frequency and severity of extreme weather, identifying and addressing these disparities will be critical for improving resilience, advancing equity, and protecting public health.
 
 # References
+EBSCO. 2023. “2021 Texas Power Crisis.” Research Starters: Power and Energy. EBSCO Information Services. https://www.ebsco.com/research-starters/power-and-energy/2021-texas-power-crisis/.
+
 NASA LAADS DAAC. 2021. “VIIRS/NPP Daily Gridded Day Night Band 15 Arc-Second Linear Lat Lon Grid Night.” NASA Level-1; Atmosphere Archive & Distribution System Distributed Active Archive Center.
 
 OpenStreetMap Contributors. 2021. “OpenStreetMap Data Extracts.” Geofabrik GmbH.
